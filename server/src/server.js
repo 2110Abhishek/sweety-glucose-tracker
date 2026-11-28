@@ -2,8 +2,16 @@ const env = require("./config/env");
 const app = require("./app");
 const { pool } = require("./config/database");
 
-const server = app.listen(env.port, () => {
+const server = app.listen(env.port, async () => {
   console.log(`Sweety API server running on http://localhost:${env.port}`);
+  try {
+    await pool.query("SELECT 1");
+    console.log("Connected to PostgreSQL.");
+  } catch (err) {
+    console.warn(
+      `Warning: Unable to connect to PostgreSQL (${err.code || err.message}). Ensure PostgreSQL is running and DATABASE_URL in server/.env is configured.`
+    );
+  }
 });
 
 async function shutdown(signal) {

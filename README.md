@@ -69,7 +69,13 @@ npm run install:all
 
 ## 9. PostgreSQL Setup
 
-Create separate databases for development and automated testing:
+You can use either a local PostgreSQL installation or the included `docker-compose.yml` (with Docker Desktop running):
+
+```bash
+docker compose up -d
+```
+
+Then create separate databases for development and automated testing (if not already created):
 
 ```sql
 CREATE DATABASE sweety_db;
