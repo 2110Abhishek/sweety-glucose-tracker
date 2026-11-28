@@ -1,6 +1,6 @@
 const request = require("supertest");
-const app = require("../src/app");
-const { pool } = require("../src/config/database");
+const app = require("../../src/app");
+const { pool } = require("../../src/config/database");
 
 async function resetDatabase() {
   await pool.query("TRUNCATE TABLE readings, users RESTART IDENTITY CASCADE");
