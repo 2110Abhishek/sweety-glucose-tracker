@@ -7,6 +7,7 @@ const csrfOriginCheck = require("./middleware/csrfOriginCheck");
 const authRoutes = require("./routes/authRoutes");
 const readingRoutes = require("./routes/readingRoutes");
 const reportRoutes = require("./routes/reportRoutes");
+const doctorRoutes = require("./routes/doctorRoutes");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
 const { sendSuccess } = require("./utils/response");
@@ -34,6 +35,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/readings", readingRoutes);
 app.use("/api/reports", reportRoutes);
+app.use("/api/doctor", doctorRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

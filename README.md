@@ -15,19 +15,21 @@ Sweety is a full-stack blood glucose tracking web application built with React, 
   - `AFTER_LUNCH` — After lunch
   - `AFTER_DINNER` — After dinner
 - **Strict Validation & Constraints**: Rejects empty values, decimals, out-of-range readings, future dates (in `Asia/Kolkata`), and duplicate slot entries per day—enforced in both the backend and PostgreSQL.
-- **Full Reading Management**: View, filter by date, add, edit (with revalidation), and delete readings (with confirmation dialog).
-- **PostgreSQL-Powered Reports**: Single-endpoint reporting for:
+- **Full Reading Management**: View, filter by date, paginate (`?page=1&limit=20`), add, edit (with revalidation), and delete readings (with confirmation dialog).
+- **PostgreSQL-Powered Reports & Trend Chart**: Single-endpoint reporting for:
   - **Daily Report** (highest, lowest, average, count, and slot-ordered readings)
-  - **Month-to-Date Report** (1st of selected month through selected date)
+  - **Month-to-Date Report** (1st of selected month through selected date) + SVG monthly line chart
   - **Previous-Month Report** (full previous calendar month, handling varying month lengths, leap years, and January-to-December transitions)
+- **Redis Caching & BullMQ Reminders**: Optional Redis caching for report queries (invalidated automatically when readings change) and a BullMQ daily reminder job logging patients with fewer than 4 readings.
+- **Doctor Role & Portal**: Doctor accounts can manage assigned patients and view read-only patient glucose reports.
 - **Responsive UI**: Light-theme dashboard with desktop sidebar, collapsible tablet/mobile drawer, and responsive table/card views.
 
 ## 3. Technology Stack
 
 - **Frontend**: React 18, Vite, React Router, Axios, Plain CSS
-- **Backend**: Node.js, Express.js, Zod, JWT (`jsonwebtoken`), `bcrypt`, Helmet, CORS, `express-rate-limit`
-- **Database**: PostgreSQL with `node-postgres` (`pg`)
-- **Testing**: Jest + Supertest (backend)
+- **Backend**: Node.js, Express.js, Zod, JWT (`jsonwebtoken`), `bcrypt`, Helmet, CORS, `express-rate-limit`, `ioredis`, `bullmq`
+- **Database & Cache**: PostgreSQL (`pg`), Redis (optional for cache & BullMQ)
+- **Testing**: Jest + Supertest (backend), Vitest + React Testing Library (frontend)
 
 ## 4. Application Screenshots
 
@@ -67,15 +69,15 @@ cd sweety-glucose-tracker
 npm run install:all
 ```
 
-## 9. PostgreSQL Setup
+## 9. PostgreSQL & Docker Setup
 
-You can use either a local PostgreSQL installation or the included `docker-compose.yml` (with Docker Desktop running):
+You can run the full stack (`postgres`, `redis`, `server`, and `client`) with Docker Compose:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
-Then create separate databases for development and automated testing (if not already created):
+Or use a local PostgreSQL installation and create separate databases for development and automated testing:
 
 ```sql
 CREATE DATABASE sweety_db;
@@ -165,6 +167,12 @@ Run the full backend test suite (requires `TEST_DATABASE_URL` with migrations ap
 npm test
 ```
 
+Run the frontend React Testing Library tests:
+
+```bash
+npm run test:client
+```
+
 ## 16. API Documentation
 
 Base URL: `http://localhost:5000/api`
@@ -198,9 +206,9 @@ Base URL: `http://localhost:5000/api`
 
 After running `npm run seed`:
 
-- **Email**: `demo@sweety.com`
-- **Password**: `Sweety@123`
-- **Sample data dates**: `2026-10-15`, `2026-10-14`, `2026-10-10`, `2026-09-30`, `2026-09-25` (select `2026-10-15` in Dashboard/Reports to preview all three reports immediately).
+- **Patient Email**: `demo@sweety.com` / **Password**: `Sweety@123`
+- **Doctor Email**: `doctor@sweety.com` / **Password**: `Sweety@123` (assigned to `demo@sweety.com`)
+- **Sample data dates**: `2026-10-15`, `2026-10-14`, `2026-10-10`, `2026-09-30`, `2026-09-25` (select `2026-10-15` in Dashboard/Reports/Doctor Portal to preview all three reports immediately).
 
 ## 18. Assumptions and Limitations
 

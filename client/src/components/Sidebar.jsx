@@ -1,12 +1,18 @@
 import { NavLink } from "react-router-dom";
-
-const NAV_ITEMS = [
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/readings", label: "Readings" },
-  { to: "/reports", label: "Reports" },
-];
+import { useAuth } from "../hooks/useAuth";
 
 export default function Sidebar({ isOpen, onClose }) {
+  const { user } = useAuth();
+
+  const navItems = [
+    { to: "/dashboard", label: "Dashboard" },
+    { to: "/readings", label: "Readings" },
+    { to: "/reports", label: "Reports" },
+    ...(user?.role === "DOCTOR"
+      ? [{ to: "/doctor", label: "Doctor Portal" }]
+      : []),
+  ];
+
   return (
     <>
       <div
@@ -16,7 +22,7 @@ export default function Sidebar({ isOpen, onClose }) {
       />
       <aside className={`sidebar ${isOpen ? "open" : ""}`} aria-label="Main navigation">
         <nav className="sidebar-nav">
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -33,4 +39,3 @@ export default function Sidebar({ isOpen, onClose }) {
     </>
   );
 }
-

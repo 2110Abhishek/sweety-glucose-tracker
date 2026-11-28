@@ -3,6 +3,7 @@ import AppLayout from "../components/AppLayout";
 import DateSelector from "../components/DateSelector";
 import EmptyState from "../components/EmptyState";
 import ErrorMessage from "../components/ErrorMessage";
+import MonthlyLineChart from "../components/MonthlyLineChart";
 import ReadingTable from "../components/ReadingTable";
 import StatCard from "../components/StatCard";
 import { getReports } from "../services/reportService";
@@ -137,6 +138,16 @@ export default function ReportsPage() {
               period={reports?.previous_month}
             />
           </div>
+
+          <section className="section-card">
+            <div className="section-header">
+              <h2 className="section-title">Month-to-date glucose trend</h2>
+              <span className="section-meta">
+                Daily average (mg/dl)
+              </span>
+            </div>
+            <MonthlyLineChart data={reports?.monthly_trend || []} />
+          </section>
         </>
       )}
 

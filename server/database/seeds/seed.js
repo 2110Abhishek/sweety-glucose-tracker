@@ -6,6 +6,14 @@ const DEMO_USER = {
   name: "Sweety Demo",
   email: "demo@sweety.com",
   password: process.env.DEMO_USER_PASSWORD || "Sweety@123",
+  role: "PATIENT",
+};
+
+const DEMO_DOCTOR = {
+  name: "Dr. Sweety Care",
+  email: "doctor@sweety.com",
+  password: process.env.DEMO_DOCTOR_PASSWORD || "Sweety@123",
+  role: "DOCTOR",
 };
 
 const SAMPLE_READINGS = [
@@ -20,35 +28,43 @@ const SAMPLE_READINGS = [
   { reading_date: "2026-09-25", time_slot: "AFTER_LUNCH", value: 145 },
 ];
 
+async function upsertUser(client, userSpec) {
+  const normalizedEmail = userSpec.email.trim().toLowerCase();
+  const existing = await client.query(
+    "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
+    [normalizedEmail]
+  );
+
+  if (existing.rows.length > 0) {
+    console.log(`User already exists: ${normalizedEmail}`);
+    return existing.rows[0].id;
+  }
+
+  const passwordHash = await bcrypt.hash(userSpec.password, env.bcryptRounds);
+  const inserted = await client.query(
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id`,
+    [userSpec.name, normalizedEmail, passwordHash, userSpec.role]
+  );
+  console.log(`Created ${userSpec.role.toLowerCase()} user: ${normalizedEmail}`);
+  return inserted.rows[0].id;
+}
+
 async function seed() {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
 
-    const normalizedEmail = DEMO_USER.email.trim().toLowerCase();
-    const existing = await client.query(
-      "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
-      [normalizedEmail]
-    );
+    const patientId = await upsertUser(client, DEMO_USER);
+    const doctorId = await upsertUser(client, DEMO_DOCTOR);
 
-    let userId;
-    if (existing.rows.length > 0) {
-      userId = existing.rows[0].id;
-      console.log(`Demo user already exists: ${normalizedEmail}`);
-    } else {
-      const passwordHash = await bcrypt.hash(
-        DEMO_USER.password,
-        env.bcryptRounds
-      );
-      const insertedUser = await client.query(
-        `INSERT INTO users (name, email, password_hash)
-         VALUES ($1, $2, $3)
-         RETURNING id`,
-        [DEMO_USER.name, normalizedEmail, passwordHash]
-      );
-      userId = insertedUser.rows[0].id;
-      console.log(`Created demo user: ${normalizedEmail}`);
-    }
+    await client.query(
+      `INSERT INTO doctor_patients (doctor_id, patient_id)
+       VALUES ($1, $2)
+       ON CONFLICT (doctor_id, patient_id) DO NOTHING`,
+      [doctorId, patientId]
+    );
 
     let insertedCount = 0;
     for (const reading of SAMPLE_READINGS) {
@@ -57,7 +73,7 @@ async function seed() {
          VALUES ($1, $2, $3, $4)
          ON CONFLICT (user_id, reading_date, time_slot) DO NOTHING
          RETURNING id`,
-        [userId, reading.reading_date, reading.time_slot, reading.value]
+        [patientId, reading.reading_date, reading.time_slot, reading.value]
       );
       if (res.rowCount > 0) {
         insertedCount += 1;
@@ -81,4 +97,3 @@ seed().catch((err) => {
   console.error("Seed failed:", err);
   process.exit(1);
 });
-

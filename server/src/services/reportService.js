@@ -1,4 +1,5 @@
 const readingRepository = require("../repositories/readingRepository");
+const cacheService = require("./cacheService");
 const {
   isFutureDate,
   getMonthToDateRange,
@@ -13,30 +14,45 @@ async function getReports({ userId, date }) {
     ]);
   }
 
+  const cached = await cacheService.getCachedReport(userId, date);
+  if (cached) {
+    return cached;
+  }
+
   const mtdRange = getMonthToDateRange(date);
   const prevMonthRange = getPreviousMonthRange(date);
 
-  const [dailyStats, dailyReadings, mtdStats, prevMonthStats] =
-    await Promise.all([
-      readingRepository.getAggregateStats({
-        userId,
-        startDate: date,
-        endDate: date,
-      }),
-      readingRepository.getDailyReadings({ userId, date }),
-      readingRepository.getAggregateStats({
-        userId,
-        startDate: mtdRange.start_date,
-        endDate: mtdRange.end_date,
-      }),
-      readingRepository.getAggregateStats({
-        userId,
-        startDate: prevMonthRange.start_date,
-        endDate: prevMonthRange.end_date,
-      }),
-    ]);
+  const [
+    dailyStats,
+    dailyReadings,
+    mtdStats,
+    monthlyTrend,
+    prevMonthStats,
+  ] = await Promise.all([
+    readingRepository.getAggregateStats({
+      userId,
+      startDate: date,
+      endDate: date,
+    }),
+    readingRepository.getDailyReadings({ userId, date }),
+    readingRepository.getAggregateStats({
+      userId,
+      startDate: mtdRange.start_date,
+      endDate: mtdRange.end_date,
+    }),
+    readingRepository.getMonthDailySeries({
+      userId,
+      startDate: mtdRange.start_date,
+      endDate: mtdRange.end_date,
+    }),
+    readingRepository.getAggregateStats({
+      userId,
+      startDate: prevMonthRange.start_date,
+      endDate: prevMonthRange.end_date,
+    }),
+  ]);
 
-  return {
+  const report = {
     selected_date: date,
     daily: {
       start_date: date,
@@ -52,10 +68,13 @@ async function getReports({ userId, date }) {
       ...prevMonthRange,
       ...prevMonthStats,
     },
+    monthly_trend: monthlyTrend,
   };
+
+  await cacheService.setCachedReport(userId, date, report);
+  return report;
 }
 
 module.exports = {
   getReports,
 };
-

@@ -12,12 +12,18 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [role, setRole] = useState("PATIENT");
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   if (!loading && user) {
-    return <Navigate to="/dashboard" replace />;
+    return (
+      <Navigate
+        to={user.role === "DOCTOR" ? "/doctor" : "/dashboard"}
+        replace
+      />
+    );
   }
 
   function validateClient() {
@@ -55,13 +61,16 @@ export default function RegisterPage() {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      await register({
+      const res = await register({
         name: name.trim(),
         email: email.trim(),
         password,
         confirmPassword,
+        role,
       });
-      navigate("/dashboard", { replace: true });
+      navigate(res?.data?.role === "DOCTOR" ? "/doctor" : "/dashboard", {
+        replace: true,
+      });
     } catch (err) {
       const parsed = extractApiError(err, "Unable to create account.");
       setFormError(parsed.message);
@@ -126,6 +135,21 @@ export default function RegisterPage() {
           </div>
 
           <div className="form-group">
+            <label className="form-label" htmlFor="register-role">
+              Account type
+            </label>
+            <select
+              id="register-role"
+              className="form-control"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+            >
+              <option value="PATIENT">Patient (Personal tracker)</option>
+              <option value="DOCTOR">Doctor (View assigned patient reports)</option>
+            </select>
+          </div>
+
+          <div className="form-group">
             <label className="form-label" htmlFor="register-password">
               Password
             </label>
@@ -179,4 +203,3 @@ export default function RegisterPage() {
     </div>
   );
 }
-

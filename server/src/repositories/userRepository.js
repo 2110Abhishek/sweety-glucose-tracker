@@ -2,7 +2,7 @@ const db = require("../config/database");
 
 async function findByEmail(email) {
   const { rows } = await db.query(
-    `SELECT id, name, email, password_hash, created_at
+    `SELECT id, name, email, role, password_hash, created_at
      FROM users
      WHERE LOWER(email) = LOWER($1)`,
     [email]
@@ -12,7 +12,7 @@ async function findByEmail(email) {
 
 async function findById(id) {
   const { rows } = await db.query(
-    `SELECT id, name, email, created_at
+    `SELECT id, name, email, role, created_at
      FROM users
      WHERE id = $1`,
     [id]
@@ -20,12 +20,12 @@ async function findById(id) {
   return rows[0] || null;
 }
 
-async function createUser({ name, email, passwordHash }) {
+async function createUser({ name, email, passwordHash, role = "PATIENT" }) {
   const { rows } = await db.query(
-    `INSERT INTO users (name, email, password_hash)
-     VALUES ($1, $2, $3)
-     RETURNING id, name, email, created_at`,
-    [name, email, passwordHash]
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id, name, email, role, created_at`,
+    [name, email, passwordHash, role]
   );
   return rows[0];
 }
@@ -35,4 +35,3 @@ module.exports = {
   findById,
   createUser,
 };
-

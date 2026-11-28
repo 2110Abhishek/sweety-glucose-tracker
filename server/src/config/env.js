@@ -15,6 +15,9 @@ const env = {
       "postgresql://postgres:password@localhost:5432/sweety_test_db"
     : process.env.DATABASE_URL ||
       "postgresql://postgres:password@localhost:5432/sweety_db",
+  redisUrl: isTest ? process.env.TEST_REDIS_URL || "" : process.env.REDIS_URL || "",
+  enableBackgroundJobs:
+    !isTest && process.env.ENABLE_BACKGROUND_JOBS !== "false",
   jwtSecret:
     process.env.JWT_SECRET ||
     (isTest ? "test_jwt_secret_key_for_sweety_suite_only" : ""),
@@ -32,4 +35,3 @@ if (!env.jwtSecret) {
 }
 
 module.exports = env;
-

@@ -17,6 +17,55 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: sweety_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: sweety_server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/sweety_db
+      REDIS_URL: redis://redis:6379
+      ENABLE_BACKGROUND_JOBS: "true"
+      JWT_SECRET: ${JWT_SECRET:-replace_with_a_long_random_secret_for_docker}
+      JWT_EXPIRES_IN: 1d
+      BCRYPT_ROUNDS: 12
+      CLIENT_URL: http://localhost:5173
+      APP_TIMEZONE: Asia/Kolkata
+    ports:
+      - "5000:5000"
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    container_name: sweety_client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "5173:80"
+
 volumes:
   sweety_pgdata:
-

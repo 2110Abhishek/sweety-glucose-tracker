@@ -19,13 +19,16 @@ const createReading = asyncHandler(async (req, res) => {
 });
 
 const listReadings = asyncHandler(async (req, res) => {
-  const readings = await readingService.listReadings(
-    req.user.id,
-    req.query.date
-  );
+  const { date, page, limit } = req.query;
+  const result = await readingService.listReadings(req.user.id, {
+    date,
+    page,
+    limit,
+  });
   return sendSuccess(res, {
     statusCode: 200,
-    data: readings,
+    data: result.readings,
+    pagination: result.pagination,
   });
 });
 

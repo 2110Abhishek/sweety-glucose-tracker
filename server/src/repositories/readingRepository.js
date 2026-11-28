@@ -19,26 +19,55 @@ async function createReading({ userId, readingDate, timeSlot, value }) {
   return rows[0];
 }
 
-async function findAllByUserId(userId, dateFilter) {
-  if (dateFilter) {
-    const { rows } = await db.query(
-      `SELECT id, reading_date, time_slot, value, created_at, updated_at
-       FROM readings
-       WHERE user_id = $1 AND reading_date = $2
-       ORDER BY ${SLOT_ORDER_SQL}`,
-      [userId, dateFilter]
-    );
-    return rows;
-  }
+async function countByUserAndDate(userId, readingDate) {
+  const { rows } = await db.query(
+    `SELECT COUNT(*)::INTEGER AS count
+     FROM readings
+     WHERE user_id = $1 AND reading_date = $2`,
+    [userId, readingDate]
+  );
+  return Number(rows[0]?.count || 0);
+}
+
+async function findAllByUserId(userId, { dateFilter, page = 1, limit = 20 } = {}) {
+  const offset = (page - 1) * limit;
+  const whereClause = dateFilter
+    ? "WHERE user_id = $1 AND reading_date = $2"
+    : "WHERE user_id = $1";
+  const countParams = dateFilter ? [userId, dateFilter] : [userId];
+
+  const countResult = await db.query(
+    `SELECT COUNT(*)::INTEGER AS total
+     FROM readings
+     ${whereClause}`,
+    countParams
+  );
+  const total = Number(countResult.rows[0]?.total || 0);
+
+  const dataParams = dateFilter
+    ? [userId, dateFilter, limit, offset]
+    : [userId, limit, offset];
+  const limitPlaceholder = dateFilter ? "$3" : "$2";
+  const offsetPlaceholder = dateFilter ? "$4" : "$3";
 
   const { rows } = await db.query(
     `SELECT id, reading_date, time_slot, value, created_at, updated_at
      FROM readings
-     WHERE user_id = $1
-     ORDER BY reading_date DESC, ${SLOT_ORDER_SQL}`,
-    [userId]
+     ${whereClause}
+     ORDER BY reading_date DESC, ${SLOT_ORDER_SQL}
+     LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`,
+    dataParams
   );
-  return rows;
+
+  return {
+    readings: rows,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
 }
 
 async function findByIdAndUserId(id, userId) {
@@ -114,13 +143,38 @@ async function getDailyReadings({ userId, date }) {
   return rows;
 }
 
+async function getMonthDailySeries({ userId, startDate, endDate }) {
+  const { rows } = await db.query(
+    `SELECT
+       reading_date,
+       ROUND(AVG(value)::NUMERIC, 1) AS average,
+       MAX(value)::INTEGER AS highest,
+       MIN(value)::INTEGER AS lowest,
+       COUNT(*)::INTEGER AS count
+     FROM readings
+     WHERE user_id = $1 AND reading_date >= $2 AND reading_date <= $3
+     GROUP BY reading_date
+     ORDER BY reading_date ASC`,
+    [userId, startDate, endDate]
+  );
+
+  return rows.map((row) => ({
+    reading_date: row.reading_date,
+    average: Number(row.average),
+    highest: Number(row.highest),
+    lowest: Number(row.lowest),
+    count: Number(row.count),
+  }));
+}
+
 module.exports = {
   createReading,
+  countByUserAndDate,
   findAllByUserId,
   findByIdAndUserId,
   updateReading,
   deleteReading,
   getAggregateStats,
   getDailyReadings,
+  getMonthDailySeries,
 };
-

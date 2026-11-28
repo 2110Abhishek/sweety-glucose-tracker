@@ -1,5 +1,6 @@
 const readingRepository = require("../repositories/readingRepository");
-const { isFutureDate, isValidDateString } = require("../utils/dateUtils");
+const cacheService = require("./cacheService");
+const { isFutureDate } = require("../utils/dateUtils");
 const { formatDuplicateSlotMessage } = require("../utils/slots");
 const { AppError } = require("../utils/errors");
 
@@ -17,13 +18,23 @@ function assertNotFutureDate(dateStr) {
 async function createReading({ userId, readingDate, timeSlot, value }) {
   assertNotFutureDate(readingDate);
 
+  const existingCount = await readingRepository.countByUserAndDate(
+    userId,
+    readingDate
+  );
+  if (existingCount >= 4) {
+    throw new AppError(409, "You can add only 4 readings per day.");
+  }
+
   try {
-    return await readingRepository.createReading({
+    const created = await readingRepository.createReading({
       userId,
       readingDate,
       timeSlot,
       value,
     });
+    await cacheService.invalidateUserReports(userId);
+    return created;
   } catch (error) {
     if (error.code === "23505") {
       throw new AppError(409, formatDuplicateSlotMessage(timeSlot), [
@@ -37,15 +48,12 @@ async function createReading({ userId, readingDate, timeSlot, value }) {
   }
 }
 
-async function listReadings(userId, dateFilter) {
-  if (dateFilter !== undefined) {
-    if (!isValidDateString(dateFilter)) {
-      throw new AppError(400, "Please select a valid date.", [
-        { field: "date", message: "Please select a valid date." },
-      ]);
-    }
-  }
-  return readingRepository.findAllByUserId(userId, dateFilter);
+async function listReadings(userId, { date, page, limit } = {}) {
+  return readingRepository.findAllByUserId(userId, {
+    dateFilter: date,
+    page,
+    limit,
+  });
 }
 
 async function getReadingById(id, userId) {
@@ -64,6 +72,16 @@ async function updateReading({ id, userId, readingDate, timeSlot, value }) {
     throw new AppError(404, "Reading not found.");
   }
 
+  if (readingDate !== existing.reading_date) {
+    const targetCount = await readingRepository.countByUserAndDate(
+      userId,
+      readingDate
+    );
+    if (targetCount >= 4) {
+      throw new AppError(409, "You can add only 4 readings per day.");
+    }
+  }
+
   try {
     const updated = await readingRepository.updateReading({
       id,
@@ -75,6 +93,7 @@ async function updateReading({ id, userId, readingDate, timeSlot, value }) {
     if (!updated) {
       throw new AppError(404, "Reading not found.");
     }
+    await cacheService.invalidateUserReports(userId);
     return updated;
   } catch (error) {
     if (error.code === "23505") {
@@ -94,6 +113,7 @@ async function deleteReading(id, userId) {
   if (!deleted) {
     throw new AppError(404, "Reading not found.");
   }
+  await cacheService.invalidateUserReports(userId);
   return deleted;
 }
 
@@ -104,4 +124,3 @@ module.exports = {
   updateReading,
   deleteReading,
 };
-

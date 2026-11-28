@@ -5,8 +5,13 @@ const { getAuthCookieOptions } = require("../utils/jwt");
 const { sendSuccess } = require("../utils/response");
 
 const register = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
-  const { user, token } = await authService.register({ name, email, password });
+  const { name, email, password, role } = req.body;
+  const { user, token } = await authService.register({
+    name,
+    email,
+    password,
+    role,
+  });
 
   res.cookie(env.cookieName, token, getAuthCookieOptions());
   return sendSuccess(res, {

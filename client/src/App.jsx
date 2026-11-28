@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import DashboardPage from "./pages/DashboardPage";
+import DoctorPage from "./pages/DoctorPage";
 import LoginPage from "./pages/LoginPage";
 import ReadingsPage from "./pages/ReadingsPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -35,6 +36,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ReportsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/doctor"
+            element={
+              <ProtectedRoute>
+                <DoctorPage />
               </ProtectedRoute>
             }
           />

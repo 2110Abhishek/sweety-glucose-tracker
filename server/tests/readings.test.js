@@ -152,6 +152,7 @@ describe("Glucose Readings API", () => {
       });
 
     expect(fifth.status).toBe(409);
+    expect(fifth.body.message).toBe("You can add only 4 readings per day.");
   });
 
   it("rejects future-dated readings (400)", async () => {

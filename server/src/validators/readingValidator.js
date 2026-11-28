@@ -85,9 +85,29 @@ const reportQuerySchema = z.object({
   date: readingDateSchema,
 });
 
+const listReadingsQuerySchema = z.object({
+  date: z
+    .string()
+    .trim()
+    .refine((val) => isValidDateString(val), "Please select a valid date.")
+    .optional(),
+  page: z.coerce
+    .number()
+    .int("Page must be a whole number.")
+    .min(1, "Page must be at least 1.")
+    .default(1),
+  limit: z.coerce
+    .number()
+    .int("Limit must be a whole number.")
+    .min(1, "Limit must be at least 1.")
+    .max(100, "Limit cannot exceed 100.")
+    .default(20),
+});
+
 module.exports = {
   readingBodySchema,
   uuidParamSchema,
   reportQuerySchema,
+  listReadingsQuerySchema,
 };
 

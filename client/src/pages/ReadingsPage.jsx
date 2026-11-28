@@ -15,9 +15,18 @@ import {
 import { formatDisplayDate } from "../utils/dateUtils";
 import { extractApiError, getSlotLabel } from "../utils/formatters";
 
+const PAGE_LIMIT = 20;
+
 export default function ReadingsPage() {
   const [readings, setReadings] = useState([]);
   const [dateFilter, setDateFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: PAGE_LIMIT,
+    total: 0,
+    totalPages: 1,
+  });
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -27,12 +36,19 @@ export default function ReadingsPage() {
   const [deletingReading, setDeletingReading] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadReadings = useCallback(async (filterDate) => {
+  const loadReadings = useCallback(async (filterDate, currentPage) => {
     setLoading(true);
     setErrorMessage("");
     try {
-      const res = await getReadings(filterDate || undefined);
+      const res = await getReadings({
+        date: filterDate || undefined,
+        page: currentPage,
+        limit: PAGE_LIMIT,
+      });
       setReadings(res.data || []);
+      if (res.pagination) {
+        setPagination(res.pagination);
+      }
     } catch (err) {
       setErrorMessage(
         extractApiError(err, "Unable to load readings.").message
@@ -43,8 +59,13 @@ export default function ReadingsPage() {
   }, []);
 
   useEffect(() => {
-    loadReadings(dateFilter);
-  }, [dateFilter, loadReadings]);
+    loadReadings(dateFilter, page);
+  }, [dateFilter, page, loadReadings]);
+
+  function handleDateFilterChange(val) {
+    setDateFilter(val);
+    setPage(1);
+  }
 
   async function handleSaveReading(payload) {
     if (editingReading) {
@@ -56,7 +77,7 @@ export default function ReadingsPage() {
     }
     setFormModalOpen(false);
     setEditingReading(null);
-    await loadReadings(dateFilter);
+    await loadReadings(dateFilter, page);
   }
 
   async function handleConfirmDelete() {
@@ -67,7 +88,7 @@ export default function ReadingsPage() {
       await deleteReading(deletingReading.id);
       setDeletingReading(null);
       setSuccessMessage("Reading deleted successfully.");
-      await loadReadings(dateFilter);
+      await loadReadings(dateFilter, page);
     } catch (err) {
       setErrorMessage(
         extractApiError(err, "Unable to delete reading.").message
@@ -77,6 +98,8 @@ export default function ReadingsPage() {
       setIsDeleting(false);
     }
   }
+
+  const totalEntries = pagination.total ?? readings.length;
 
   return (
     <AppLayout>
@@ -93,13 +116,13 @@ export default function ReadingsPage() {
             id="readings-filter-date"
             label="Filter by date"
             value={dateFilter}
-            onChange={setDateFilter}
+            onChange={handleDateFilterChange}
           />
           {dateFilter && (
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => setDateFilter("")}
+              onClick={() => handleDateFilterChange("")}
             >
               Show all
             </button>
@@ -132,7 +155,7 @@ export default function ReadingsPage() {
               : "All readings"}
           </h2>
           <span className="section-meta">
-            {readings.length} {readings.length === 1 ? "entry" : "entries"}
+            {totalEntries} {totalEntries === 1 ? "entry" : "entries"}
           </span>
         </div>
 
@@ -160,15 +183,42 @@ export default function ReadingsPage() {
             }
           />
         ) : (
-          <ReadingTable
-            readings={readings}
-            showDate
-            onEdit={(reading) => {
-              setEditingReading(reading);
-              setFormModalOpen(true);
-            }}
-            onDelete={setDeletingReading}
-          />
+          <>
+            <ReadingTable
+              readings={readings}
+              showDate
+              onEdit={(reading) => {
+                setEditingReading(reading);
+                setFormModalOpen(true);
+              }}
+              onDelete={setDeletingReading}
+            />
+            {pagination.totalPages > 1 && (
+              <div className="pagination-bar">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={pagination.page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </button>
+                <span className="section-meta">
+                  Page {pagination.page} of {pagination.totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={pagination.page >= pagination.totalPages}
+                  onClick={() =>
+                    setPage((p) => Math.min(pagination.totalPages, p + 1))
+                  }
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -219,4 +269,3 @@ export default function ReadingsPage() {
     </AppLayout>
   );
 }
-

@@ -19,6 +19,7 @@ const registerSchema = z
       .min(8, "Password must be at least 8 characters long.")
       .max(128, "Password cannot exceed 128 characters."),
     confirmPassword: z.string().optional(),
+    role: z.enum(["PATIENT", "DOCTOR"]).optional().default("PATIENT"),
   })
   .refine(
     (data) =>

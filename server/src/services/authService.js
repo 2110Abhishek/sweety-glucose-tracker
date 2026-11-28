@@ -4,7 +4,7 @@ const userRepository = require("../repositories/userRepository");
 const { signToken } = require("../utils/jwt");
 const { AppError } = require("../utils/errors");
 
-async function register({ name, email, password }) {
+async function register({ name, email, password, role = "PATIENT" }) {
   const existingUser = await userRepository.findByEmail(email);
   if (existingUser) {
     throw new AppError(409, "An account with this email already exists.", [
@@ -20,6 +20,7 @@ async function register({ name, email, password }) {
       name,
       email,
       passwordHash,
+      role,
     });
   } catch (error) {
     if (error.code === "23505") {
@@ -30,12 +31,13 @@ async function register({ name, email, password }) {
     throw error;
   }
 
-  const token = signToken({ id: user.id });
+  const token = signToken({ id: user.id, role: user.role });
   return {
     user: {
       id: user.id,
       name: user.name,
       email: user.email,
+      role: user.role,
     },
     token,
   };
@@ -52,12 +54,13 @@ async function login({ email, password }) {
     throw new AppError(401, "Invalid email or password.");
   }
 
-  const token = signToken({ id: user.id });
+  const token = signToken({ id: user.id, role: user.role });
   return {
     user: {
       id: user.id,
       name: user.name,
       email: user.email,
+      role: user.role,
     },
     token,
   };
@@ -72,6 +75,7 @@ async function getCurrentUser(userId) {
     id: user.id,
     name: user.name,
     email: user.email,
+    role: user.role,
   };
 }
 
@@ -80,4 +84,3 @@ module.exports = {
   login,
   getCurrentUser,
 };
-
