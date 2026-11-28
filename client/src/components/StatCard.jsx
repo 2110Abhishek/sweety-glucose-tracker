@@ -12,3 +12,4 @@ export default function StatCard({ label, value, unit = "mg/dl", subtle = false 
     </div>
   );
 }
+

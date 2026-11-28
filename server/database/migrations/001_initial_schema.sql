@@ -49,3 +49,4 @@ CREATE TRIGGER readings_updated_at_trigger
 BEFORE UPDATE ON readings
 FOR EACH ROW
 EXECUTE FUNCTION update_updated_at();
+

@@ -7,3 +7,4 @@ export default function EmptyState({ title, message, action }) {
     </div>
   );
 }
+

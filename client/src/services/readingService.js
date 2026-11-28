@@ -20,3 +20,4 @@ export async function deleteReading(id) {
   const response = await api.delete(`/readings/${id}`);
   return response.data;
 }
+

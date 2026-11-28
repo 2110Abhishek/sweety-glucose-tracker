@@ -30,3 +30,4 @@ if (!env.jwtSecret) {
 }
 
 module.exports = env;
+

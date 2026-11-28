@@ -20,3 +20,4 @@ function csrfOriginCheck(req, res, next) {
 }
 
 module.exports = csrfOriginCheck;
+

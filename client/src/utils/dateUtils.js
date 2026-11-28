@@ -44,3 +44,4 @@ export function formatDateRange(startStr, endStr) {
   }
   return `${formatDisplayDate(startStr)} – ${formatDisplayDate(endStr)}`;
 }
+

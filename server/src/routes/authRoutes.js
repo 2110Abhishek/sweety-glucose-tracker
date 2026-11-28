@@ -36,3 +36,4 @@ router.post("/logout", authController.logout);
 router.get("/me", authMiddleware, authController.getMe);
 
 module.exports = router;
+

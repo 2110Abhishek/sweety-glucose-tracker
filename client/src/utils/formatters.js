@@ -35,3 +35,4 @@ export function extractApiError(error, fallbackMessage = "Something went wrong."
 
   return { message, fieldErrors };
 }
+

@@ -17,3 +17,4 @@ const getReports = asyncHandler(async (req, res) => {
 module.exports = {
   getReports,
 };
+

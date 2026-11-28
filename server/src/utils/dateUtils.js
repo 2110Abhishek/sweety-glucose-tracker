@@ -76,3 +76,4 @@ module.exports = {
   getMonthToDateRange,
   getPreviousMonthRange,
 };
+

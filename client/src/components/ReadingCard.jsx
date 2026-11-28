@@ -40,3 +40,4 @@ export default function ReadingCard({ reading, showDate = true, onEdit, onDelete
     </div>
   );
 }
+
