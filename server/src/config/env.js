@@ -26,7 +26,9 @@ const env = {
 };
 
 if (!env.jwtSecret) {
-  throw new Error("JWT_SECRET environment variable must be set.");
+  throw new Error(
+    "JWT_SECRET environment variable must be set. Copy server/.env.example to server/.env and set a strong JWT_SECRET."
+  );
 }
 
 module.exports = env;
